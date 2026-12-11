@@ -29,7 +29,6 @@ jobs:
 
       - name: Generate the Android project
         env:
-          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
           npx expo prebuild --platform android --no-install

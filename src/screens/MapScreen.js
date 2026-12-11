@@ -26,7 +26,7 @@ export default function MapScreen({ onStart, onReport }) {
   const [tilt, setTilt] = useState(false);
   const [center, setCenter] = useState(state.center);
 
-  const MAP_TYPES = ['standard', 'satellite', Platform.OS === 'android' ? 'terrain' : 'hybrid'];
+  const MAP_TYPES = ['standard', 'satellite', 'terrain'];
   const MAP_LABEL = { standard: 'Mapa', satellite: 'Satélite', terrain: 'Relieve', hybrid: 'Híbrido' };
   const cycleMapType = () => setMapType((t) => MAP_TYPES[(MAP_TYPES.indexOf(t) + 1) % MAP_TYPES.length]);
   const toggleTilt = () => {

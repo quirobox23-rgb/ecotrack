@@ -58,7 +58,8 @@
           "cameraPermission": "ECO TRACK usa la cámara para fotografiar residuos y zonas limpiadas.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ]
   }
 }
