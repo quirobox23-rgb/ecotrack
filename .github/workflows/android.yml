@@ -67,7 +67,9 @@ jobs:
         run: |
           set -o pipefail
           cd android
-          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a ../build.log
+          # Retry once: downloads from the Gradle plugin portal sometimes fail.
+          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a ../build.log \
+            || { sleep 30; ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a ../build.log; }
 
       - name: Publish release
         env:
