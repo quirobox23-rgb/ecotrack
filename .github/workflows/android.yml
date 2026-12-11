@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: android-build
@@ -46,14 +47,15 @@ jobs:
           java-version: 17
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci 2>&1 | tee -a build.log; exit ${PIPESTATUS[0]}
 
       - name: Generate the Android project
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
-          npx expo prebuild --platform android --no-install
-          node scripts/ci-signing.js
+          set -o pipefail
+          npx expo prebuild --platform android --no-install 2>&1 | tee -a build.log
+          node scripts/ci-signing.js 2>&1 | tee -a build.log
 
       - name: Build APK and AAB
         env:
@@ -62,8 +64,9 @@ jobs:
           ANDROID_KEY_ALIAS: ecotrack-upload
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -o pipefail
           cd android
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon 2>&1 | tee -a ../build.log
 
       - name: Publish release
         env:
@@ -76,3 +79,14 @@ jobs:
           gh release create "beta-$N" out/* --target "$GITHUB_SHA" --prerelease \
             --title "ECO TRACK beta $N" \
             --notes "APK: para instalar directamente en Android. AAB: para subir a Google Play."
+
+      # The build log is only visible when signed in to GitHub: on failure,
+      # leave its end in an issue so it can be read from anywhere.
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch build.log
+          { echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo; echo '```'; tail -c 60000 build.log; echo '```'; } > report.md
+          gh issue create --title "Build ${{ github.run_number }} failed" --body-file report.md --label build-failure || gh issue create --title "Build ${{ github.run_number }} failed" --body-file report.md
