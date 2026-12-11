@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Defines the background GPS task; must load before the app itself.
+import './src/tracking';
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
