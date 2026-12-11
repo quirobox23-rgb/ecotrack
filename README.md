@@ -29,6 +29,11 @@ Los datos se guardan en el propio teléfono. Los datos de ejemplo se colocan alr
 - **Mapa:** MapLibre con OpenStreetMap (`src/map.js`), sin clave ni cuenta: mapa de OpenFreeMap con edificios 3D, satélite de Esri y relieve de OpenTopoMap. Mantiene la API de react-native-maps que usan las pantallas. El marcador del reporte se mueve tocando el mapa (no se arrastra).
 - **Identificador de la app:** `es.ecotrack.app` (no se puede cambiar después de subirla a Google Play).
 
+## Instalar la beta en Android
+1. Abre la página de [Releases](../../releases) y descarga el último `ecotrack-beta-N.apk` (o pide a Lola que te lo mande).
+2. Ábrelo en el móvil y acepta «Instalar apps de origen desconocido» si Android lo pregunta.
+3. Para actualizar, instala el APK nuevo encima: no se pierden los datos.
+
 ## Probarla en el móvil
 1. Instala **Expo Go** en el teléfono (App Store / Google Play).
 2. En el ordenador (con Node.js 20 o superior), dentro de esta carpeta:
