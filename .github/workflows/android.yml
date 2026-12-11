@@ -1,17 +1,38 @@
-# Builds the Android app (APK to install directly, AAB for Google Play).
-# Run it from GitHub: Actions > "Android build" > Run workflow.
+# Builds the Android app on every push to main (or by hand from the Actions tab):
+# an APK to install directly and an AAB for Google Play, published as a
+# GitHub release named beta-<number>.
+#
+# Needs one repository secret: ANDROID_KEYSTORE_PASSWORD (the upload key's
+# password). The key itself is android-signing/ecotrack-upload.keystore,
+# which is useless without that password.
 name: Android build
 
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Check the signing password
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$PW" ]; then
+            echo "::error::Falta el secreto ANDROID_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -36,19 +57,22 @@ jobs:
 
       - name: Build APK and AAB
         env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.keystore
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android-signing/ecotrack-upload.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ecotrack-upload
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           cd android
           ./gradlew assembleRelease bundleRelease --no-daemon
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ecotrack-android-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/ecotrack-beta-$N.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/ecotrack-beta-$N.aab"
+          gh release create "beta-$N" out/* --target "$GITHUB_SHA" --prerelease \
+            --title "ECO TRACK beta $N" \
+            --notes "APK: para instalar directamente en Android. AAB: para subir a Google Play."
